@@ -262,7 +262,7 @@ const SPC=[['food','أكل'],['move','مواصلات'],['home','بيت وفوا�
 const SPLIT=[[1],[0.6,0.4],[0.5,0.3,0.2]];
 const SECL={job:'دوام ثانٍ',study:'دراسة',project:'مشروع شخصي',home:'رعاية الأسرة'};
 const PEAKL={early:'أول الصباح',mid:'منتصف النهار',eve:'العصر والمساء',night:'آخر الليل'};
-const ROLEL={emp:'موظف',free:'عمل حر',student:'طالب',owner:'صاحب مشروع',home:'إدارة المنزل والأسرة'};
+const ROLEL={shift:'ورديات',emp:'موظف',free:'عمل حر',student:'طالب',owner:'صاحب مشروع',home:'إدارة المنزل والأسرة'};
 const FAML={single:'وقت شخصي واجتماعي',married:'وقت الأسرة',kids:'وقت الأسرة والأطفال'};
 const WINL={am:'الصباح',noon:'منتصف النهار',pm:'العصر والمساء',night:'آخر الليل'};
 const WHENL={am:'أول اليوم',noon:'مع الغداء',pm:'آخر اليوم'};
@@ -285,12 +285,16 @@ const ADJ=['goal','sport','personal'];
 const MVDHIDE=['goal','sport','light','flex'];
 
 const Q=[
- {id:'role',t:'ما الذي يصف وضعك أكثر؟',h:'الأسئلة التالية تتغير حسب إجابتك.',o:[['emp','موظف بدوام ثابت'],['free','أعمل حرًّا','فريلانسر أو صانع محتوى'],['student','طالب'],['owner','صاحب مشروع'],['home','إدارة المنزل ورعاية الأسرة']]},
+ {id:'role',t:'ما الذي يصف وضعك أكثر؟',h:'الأسئلة التالية تتغير حسب إجابتك.',o:[['emp','موظف بدوام ثابت'],['shift','دوام بالورديات','نهاري مرة وليلي مرة'],['free','أعمل حرًّا','فريلانسر أو صانع محتوى'],['student','طالب'],['owner','صاحب مشروع'],['home','إدارة المنزل ورعاية الأسرة']]},
+ {id:'dStart',if:a=>a.role=='shift',sel:1,lab:'بداية الوردية النهارية',t:'ما مواعيد الوردية النهارية؟',h:'لو ورديتك الأولى مسائية، اختر ميعادها هنا.',o:()=>TIMES,d:()=>480,sel2:{id:'dLen',lab:'مدة الوردية',o:()=>LENO,d:()=>8}},
+ {id:'nStart',if:a=>a.role=='shift',sel:1,lab:'بداية الوردية الليلية',t:'ما مواعيد الوردية الليلية؟',h:'الوردية التي تمتد بعد منتصف الليل.',o:()=>TIMES,d:()=>1320,sel2:{id:'nLen',lab:'مدة الوردية',o:()=>LENO,d:()=>8}},
+ {id:'spat',if:a=>a.role=='shift',t:'كيف تتغير ورديتك؟',o:[['alt','أسبوع نهاري وأسبوع ليلي','بالتبادل'],['alt2','أسبوعان نهاري وأسبوعان ليلي','بالتبادل'],['pick','تتغير بلا نظام ثابت','تحدد وردية كل أسبوع بنفسك']]},
+ {id:'sNow',if:a=>a.role=='shift',t:'ما ورديتك هذا الأسبوع؟',o:[['day','نهارية'],['night','ليلية']],two:1},
  {id:'empStart',if:a=>a.role=='emp',t:'متى يبدأ دوامك؟',o:[[420,'7 صباحًا'],[480,'8 صباحًا'],[540,'9 صباحًا'],[600,'10 صباحًا']],two:1},
  {id:'empLen',if:a=>a.role=='emp',t:'كم ساعة يستمر الدوام؟',o:[[6,'6 ساعات'],[7,'7 ساعات'],[8,'8 ساعات'],[9,'9 ساعات']],two:1},
- {id:'cgo',if:a=>a.role=='emp',sel:1,lab:'مدة الذهاب',t:'كم تستغرق المواصلات إلى الدوام؟',h:'اختر وقت الذهاب ووقت الرجوع كلًّا على حدة، حتى لو كانت ساعات. أيام العمل من البيت تحددها من الإعدادات.',o:()=>COMO,d:a=>a.commute!=null?Math.round(+a.commute/2):15,sel2:{id:'cback',lab:'مدة الرجوع',o:()=>COMB,d:()=>-1}},
- {id:'offDays',if:a=>a.role=='emp',t:'ما أيام إجازتك من الدوام؟',o:[['f','الجمعة فقط'],['fs','الجمعة والسبت'],['ss','السبت والأحد']]},
- {id:'shiftFree',if:a=>a.role=='emp',t:'هل يوجد وقت فاضي أثناء الدوام؟',h:'وقت بلا مهام فعلية تقدر تستغله في هدف خفيف أو قراءة.',o:[[0,'لا يوجد'],[30,'نصف ساعة يوميًّا'],[60,'ساعة يوميًّا'],[120,'ساعتان يوميًّا']],two:1},
+ {id:'cgo',if:a=>a.role=='emp'||a.role=='shift',sel:1,lab:'مدة الذهاب',t:'كم تستغرق المواصلات إلى الدوام؟',h:'اختر وقت الذهاب ووقت الرجوع كلًّا على حدة، حتى لو كانت ساعات. أيام العمل من البيت تحددها من الإعدادات.',o:()=>COMO,d:a=>a.commute!=null?Math.round(+a.commute/2):15,sel2:{id:'cback',lab:'مدة الرجوع',o:()=>COMB,d:()=>-1}},
+ {id:'offDays',if:a=>a.role=='emp'||a.role=='shift',t:'ما أيام إجازتك من الدوام؟',o:[['f','الجمعة فقط'],['fs','الجمعة والسبت'],['ss','السبت والأحد']]},
+ {id:'shiftFree',if:a=>a.role=='emp'||a.role=='shift',t:'هل يوجد وقت فاضي أثناء الدوام؟',h:'وقت بلا مهام فعلية تقدر تستغله في هدف خفيف أو قراءة.',o:[[0,'لا يوجد'],[30,'نصف ساعة يوميًّا'],[60,'ساعة يوميًّا'],[120,'ساعتان يوميًّا']],two:1},
  {id:'lect',if:a=>a.role=='student',t:'متى تكون محاضراتك غالبًا؟',o:[['am','صباحًا','من 8 إلى 1 تقريبًا'],['pm','بعد الظهر','من 12 إلى 5 تقريبًا'],['mix','مختلطة','من 9 إلى 3 تقريبًا'],['on','أونلاين ومرنة']]},
  {id:'lectDays',if:a=>a.role=='student',t:'كم يومًا تحضر في الأسبوع؟',o:[[3,'3 أيام'],[4,'4 أيام'],[5,'5 أيام'],[6,'6 أيام']],two:1},
  {id:'scgo',if:a=>a.role=='student'&&a.lect!='on',sel:1,lab:'مدة الذهاب',t:'كم تستغرق المواصلات إلى الجامعة؟',h:'اختر وقت الذهاب ووقت الرجوع كلًّا على حدة.',o:()=>COMO,d:()=>30,sel2:{id:'scback',lab:'مدة الرجوع',o:()=>COMB,d:()=>-1}},
@@ -310,7 +314,8 @@ const Q=[
  {id:'fam',t:'ما وضعك الأسري؟',o:[['single','أعزب'],['married','متزوج بدون أطفال'],['kids','متزوج ولدي أطفال']]},
  {id:'peak',t:'متى يكون تركيزك في أفضل حالاته؟',h:'الوقت الذي تنجز فيه المهام الصعبة بأقل مجهود.',o:[['early','أول الصباح'],['mid','منتصف النهار'],['eve','العصر والمساء'],['night','آخر الليل']],two:1},
  {id:'cap',t:'كم ساعة تركيز عميق تتحمّلها في اليوم دون إنهاك؟',h:'بعدها يصبح العمل أبطأ وأكثر أخطاء. الباقي نضعه كعمل خفيف.',o:[[2,'ساعتان'],[3,'3 ساعات'],[4,'4 ساعات'],[6,'6 ساعات']],two:1},
- {id:'sleep',sel:1,lab:'ساعة النوم',t:'متى تنام عادةً؟',h:'اختر الساعة بالضبط، حتى لو كنت تنام بعد الفجر.',o:()=>{const r=[];for(let m=1200;m<=1860;m+=30)r.push([m,fmt(m)+' · '+(m<1440?'مساءً':m<1680?'بعد منتصف الليل':'فجرًا أو صباحًا')]);return r}},
+ {id:'sleep',sel:1,lab:'ساعة النوم',t:'متى تنام عادةً؟',h:'اختر الساعة بالضبط، حتى لو كنت تنام بعد الفجر.',hs:'في أسابيع الوردية النهارية. وقت النوم في الأسابيع الليلية تختاره في السؤال التالي.',o:()=>{const r=[];for(let m=1200;m<=1860;m+=30)r.push([m,fmt(m)+' · '+(m<1440?'مساءً':m<1680?'بعد منتصف الليل':'فجرًا أو صباحًا')]);return r}},
+ {id:'nsleep',if:a=>a.role=='shift',sel:1,lab:'ساعة النوم بعد الوردية الليلية',t:'متى تنام في أسابيع الوردية الليلية؟',h:'اخترنا لك ميعادًا بعد نهاية الوردية والمواصلات بساعة. غيّره لو تنام في وقت آخر.',o:()=>{const r=[];for(let m=1560;m<=2160;m+=30)r.push([m,fmt(m)+' · '+(m<1680?'بعد منتصف الليل':m<1800?'فجرًا':m<1980?'صباحًا':'ظهرًا')]);return r},d:a=>nsDef(a)},
  {id:'sleepH',sel:1,lab:'ساعات النوم',t:'كم ساعة نوم تحتاج لتكون في أفضل حالاتك؟',h:'احتياج النوم يختلف من شخص لآخر. اختر ما يناسب جسمك فعلًا.',o:()=>{const r=[];for(let h=5;h<=10;h+=0.5)r.push([h,h+' ساعات']);return r}},
  {id:'nap',sel:1,lab:'مدة القيلولة',t:'هل تأخذ قيلولة في النهار؟',h:'نضعها بعد الغداء في الأيام التي يسمح فيها جدولك. اختر المدة الفعلية حتى لو كانت طويلة.',o:()=>NAPO},
  {id:'goals',multi:1,max:3,t:'ما أهدافك في هذه الفترة؟',h:'اختر حتى 3 بالترتيب: الأول هو الأهم ويأخذ أفضل وقت. تقدر تسمّيها وتعدّل ساعاتها لاحقًا.',o:[['learn','تعلّم مهارة أو كورس'],['side','مشروع جانبي أو صناعة محتوى'],['study','مذاكرة أو امتحانات'],['grow','تطوير عملي وزيادة دخلي'],['lang','تعلّم لغة'],['other','هدف آخر','تسمّيه بعد الاختبار']],two:1},
@@ -328,7 +333,7 @@ const Q=[
  {id:'name',text:1,t:'ما اسمك؟',h:'اختياري. يظهر في عنوان خطتك فقط.'}
 ];
 const has=(a,k)=>[].concat(a.second||[]).includes(k);
-const DEF={role:'free',empStart:480,empLen:8,commute:30,offDays:'f',lect:'am',lectDays:5,workHrs:25,homeHrs:5,fam:'married',peak:'early',cap:4,sleep:1380,sleepH:7,goal:'learn',goalHrs:5,goals:['learn'],shiftFree:0,shiftUse:'',second:[],secStart:1080,secLen:3,secLect:'eve',secDays:3,jobDays:3,stDays:2,sportType:[],nap:0,projPer:120,projFreq:'alt',projDays:[],suppPick:[],secHrs:8,secHome:3,sport:3,sportTime:'pm',personal:2,family:'eve',rest:'fri',obstacle:['phone'],anchors:[],habits:[],name:''};
+const DEF={dStart:480,dLen:8,nStart:1320,nLen:8,spat:'alt',sNow:'day',role:'free',empStart:480,empLen:8,commute:30,offDays:'f',lect:'am',lectDays:5,workHrs:25,homeHrs:5,fam:'married',peak:'early',cap:4,sleep:1380,sleepH:7,goal:'learn',goalHrs:5,goals:['learn'],shiftFree:0,shiftUse:'',second:[],secStart:1080,secLen:3,secLect:'eve',secDays:3,jobDays:3,stDays:2,sportType:[],nap:0,projPer:120,projFreq:'alt',projDays:[],suppPick:[],secHrs:8,secHome:3,sport:3,sportTime:'pm',personal:2,family:'eve',rest:'fri',obstacle:['phone'],anchors:[],habits:[],name:''};
 const SAMPLE={goals:[{id:'sg',type:'learn',name:'تعلّم مهارة',hrs:5}],ans:{role:'emp',empStart:480,empLen:8,commute:60,offDays:'fs',shiftFree:60,fam:'kids',peak:'early',cap:3,sleep:1380,sleepH:7,goal:'learn',goalHrs:5,sport:3,sportTime:'pm',personal:2,family:'eve',rest:'fri',obstacle:'phone'},habits:[{id:'s1',...CARDDEF.quran}],anchors:['care','screens'],over:{}};
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -337,6 +342,10 @@ const hr=m=>String(Math.round(m/6)/10);
 const dur=m=>{m=Math.round(m);if(m<60)return m+(m>=3&&m<=10?' دقائق':' دقيقة');const h=Math.floor(m/60),r=m%60,b=h==1?'ساعة':h==2?'ساعتان':h<=10?h+' ساعات':h+' ساعة';return r?b+' و'+(r==15?'ربع':r==30?'نصف':r+' دقيقة'):b};
 const COMO=[[0,'لا شيء · من البيت']].concat([10,15,20,30,45,60,75,90,105,120,150,180,210,240].map(m=>[m,dur(m)]));
 const COMB=[[-1,'مثل الذهاب']].concat(COMO);
+const TIMES=Array.from({length:48},(_,k)=>[k*30,fmt(k*30)+' · '+(k<10?'بعد منتصف الليل':k<24?'صباحًا':k<34?'ظهرًا وعصرًا':'مساءً')]);
+const LENO=[4,5,6,7,8,9,10,11,12].map(h=>[h,dur(h*60)]);
+const nAdj=a=>+a.nStart<720?+a.nStart+1440:+a.nStart;
+const nsDef=a=>{a={...DEF,...a};const cg=a.cgo!=null?+a.cgo:+a.commute/2,cb=(a.cback==null||+a.cback<0)?cg:+a.cback,e=nAdj(a)+(+a.nLen)*60+cb+60;return Math.min(2160,Math.max(1560,Math.ceil(e/30)*30))};
 const NAPO=[[0,'لا آخذ قيلولة']].concat([20,30,45,60,75,90,120,150,180,210,240].map(m=>[m,dur(m)]));
 const GC='ibrahim-anany';
 const SITE='https://i3nany2025-ctrl.github.io/Weekly-Planner/';
@@ -356,7 +365,9 @@ const dn=n=>n==1?'يوم واحد':n==2?'يومين':n<=10?n+' أيام':n+' ي�
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 
 function plan(st){
- const a={...DEF,...st.ans},ov=st.over||{},owin=ov.win||{},oex=ov.ex||{};
+ const a0={...DEF,...st.ans},sm=a0.role=='shift'?(st.smode||a0.sNow||'day'):null;
+ const a=sm?{...a0,role:'emp',_shift:sm,empStart:sm=='night'?nAdj(a0):+a0.dStart,empLen:sm=='night'?+a0.nLen:+a0.dLen,sleep:sm=='night'?+(a0.nsleep??nsDef(a0)):+a0.sleep}:a0;
+ const ov=st.over||{},owin=ov.win||{},oex=ov.ex||{};
  const ex=c=>oex[c]||[];
  const LD=new Set((st.light||[]).map(Number));
  const cpair=(g,b,fb)=>{const go=g!=null?+g:fb;return[go,(b==null||+b<0)?go:+b]};
@@ -617,7 +628,7 @@ function blk(x,wake,di){
  return `<button type="button" class="b c-${x.c}" style="${st}" data-act="ed" data-day="${di}" data-k="${esc(x.k)}" data-s="${x.s}" aria-label="تعديل ${esc(x.t)} ${fmt(x.s)} – ${fmt(x.e)}">${inner}</button>`;
 }
 function week(p,showNow){
- const H=(p.sleep-p.wake)*K,ti=showNow===false?-1:widx(new Date());
+ const H=(p.sleep-p.wake)*K,ti=showNow===false?-1:TI();
  let marks='';for(let m=Math.ceil(p.wake/60)*60;m<p.sleep;m+=60)marks+=`<span style="top:${(m-p.wake)*K}px">${fmt(m)}</span>`;
  const wh=d=>hr(d.b.filter(x=>['work','light','goal'].includes(x.c)).reduce((t,x)=>t+x.e-x.s,0));
  return `<div class="wh"><div></div>${p.days.map(d=>`<div class="dh${d.i==ti?' now':''}"><b>${d.n}</b><span>${wh(d)} س${(p.light||[]).includes(d.i)?' · خفيف':''}</span></div>`).join('')}</div>
@@ -640,13 +651,18 @@ const $=id=>document.getElementById(id);
 const save=()=>{PC={};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const load=()=>{try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null}catch(e){return null}};
 const active=()=>Q.filter(q=>!q.if||q.if({...DEF,...S.ans}));
-const TODAY=()=>ymd(new Date());
+const planNow=()=>{const n=new Date();try{const st=stOf(0),a0={...DEF,...st.ans};const sl=a0.role=='shift'&&(st.smode||a0.sNow)=='night'?+(a0.nsleep??nsDef(a0)):+a0.sleep;if(n.getHours()*60+n.getMinutes()+1440<sl)n.setDate(n.getDate()-1)}catch(e){}return n};
+const TODAY=()=>ymd(planNow());
+const TI=()=>widx(planNow());
 const wkStart=off=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-widx(d)+7*(+off||0));return d};
 const wkKey=off=>ymd(wkStart(off));
 const wkLabel=off=>{const s=wkStart(off),e=new Date(s);e.setDate(s.getDate()+6);const f=(d,m)=>d.toLocaleDateString('ar-EG-u-nu-latn',m?{day:'numeric',month:'long'}:{day:'numeric'});return s.getMonth()==e.getMonth()?f(s)+' – '+f(e,1):f(s,1)+' – '+f(e,1)};
 const wxGet=off=>(S.wx||{})[wkKey(off)]||{pins:[],light:[]};
 const WX=off=>{S.wx=S.wx||{};const k=wkKey(off);const w=S.wx[k]||(S.wx[k]={pins:[],light:[]});w.pins=w.pins||[];w.light=w.light||[];return w};
-const stOf=(off,st)=>{st=st||S;if(off=='tpl')return st;const w=(st.wx||{})[wkKey(off)]||{},wp=(w.pins||[]).map(q=>({...q,wk:1})),keep=(st.pins||[]).filter(q=>!wp.some(n=>n.day==q.day&&n.k==q.k));return{...st,pins:keep.concat(wp),light:(w.light||[]).slice()}};
+const smodeOf=(off,st)=>{st=st||S;const a={...DEF,...st.ans};if(a.role!='shift')return null;if(off=='tpl')return a.sNow||'day';const w=(st.wx||{})[wkKey(off)]||{};if(w.shift)return w.shift;if(a.spat=='pick')return a.sNow||'day';const per=a.spat=='alt2'?2:1,n=Math.round((wkStart(off)-new Date((a.sAt||wkKey(0))+'T12:00:00'))/6048e5),k=Math.floor((((n%(2*per))+2*per)%(2*per))/per);return k?(a.sNow=='night'?'day':'night'):(a.sNow||'day')};
+const SHL={day:'نهارية',night:'ليلية'};
+const shTg=o=>{const m=smodeOf(o);return `<div class="tg">${[['day','نهارية'],['night','ليلية']].map(([v,n])=>`<button class="chip" type="button" data-act="wshift" data-off="${o}" data-v="${v}" aria-pressed="${m==v}">${n}</button>`).join('')}</div>`};
+const stOf=(off,st)=>{st=st||S;if(off=='tpl')return st;const w=(st.wx||{})[wkKey(off)]||{},wp=(w.pins||[]).map(q=>({...q,wk:1})),keep=(st.pins||[]).filter(q=>!wp.some(n=>n.day==q.day&&n.k==q.k));return{...st,pins:keep.concat(wp),light:(w.light||[]).slice(),smode:smodeOf(off,st)}};
 const planW=off=>{const k=String(off);return PC[k]||(PC[k]=plan(stOf(off)))};
 const offOf=dt=>{const s=new Date(dt);s.setHours(12,0,0,0);s.setDate(s.getDate()-widx(s));return Math.round((s-wkStart(0))/6048e5)};
 const planD=dt=>planW(offOf(dt));
@@ -664,7 +680,7 @@ const label=t=>t.kind=='card'?((S.habits.find(c=>c.id==t.id)||{}).name||'عاد�
 
 function history(n){
  const out={planned:0,done:0,mvd:0,retests:0,days:[]};
- const now=new Date();
+ const now=planNow();
  for(let k=n-1;k>=0;k--){
   const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()-k),key=ymd(dt);
   if(S.since&&key<S.since)continue;
@@ -741,9 +757,9 @@ function effect(rt){
 }
 const ISS=[['time','التوقيت غير مناسب'],['size','أكبر من وقتي أو طاقتي'],['conflict','يتعارض مع التزام آخر'],['tired','إرهاق عام']];
 const THEMES={dark:{bg:PAL.dark.bg,s1:PAL.dark.s1,ink:PAL.dark.ink,mut:PAL.dark.mut,line:PAL.dark.grid,c:PAL.dark.c},light:{bg:PAL.light.bg,s1:PAL.light.s1,ink:PAL.light.ink,mut:PAL.light.mut,line:PAL.light.grid,c:PAL.light.c}};
-function renderWeek(theme,pp){
- const wsc=S.tab=='week'?(S.wv??0):0,p=pp||planW(wsc),T=THEMES[theme],a=p.a,sc=2,W=1600,pad=44,ruler=58,gap=8,head=112,dayH=44,pxm=0.92;
- const body=(p.sleep-p.wake)*pxm,H=Math.round(pad+head+dayH+12+body+140);
+function renderWeek(theme,pp,o){
+ o=o||{};const wsc=S.tab=='week'?(S.wv??0):0,p=pp||planW(wsc),T=THEMES[theme],a=p.a,sc=2,W=1600,pad=44,ruler=58,gap=8,head=112,dayH=44,pxm=0.92,WR=o.wr?132:0;
+ const body=(p.sleep-p.wake)*pxm,H=Math.round(pad+head+dayH+12+body+140+WR);
  const cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;
  const c=cv.getContext('2d');c.scale(sc,sc);c.direction='rtl';c.textBaseline='alphabetic';
  const F=(w,z,f)=>`${w} ${z}px ${f||'Cairo'}, Tahoma, sans-serif`;
@@ -751,7 +767,7 @@ function renderWeek(theme,pp){
  const fit=(t,mw)=>{if(c.measureText(t).width<=mw)return t;while(t.length>1&&c.measureText(t+'…').width>mw)t=t.slice(0,-1);return t+'…'};
  c.fillStyle=T.bg;c.fillRect(0,0,W,H);
  c.textAlign='right';c.fillStyle=T.ink;c.font=F(800,40,'Alexandria');c.fillText(a.name?`خطة ${a.name}`:'خطة الأسبوع',W-pad,pad+42);
- c.fillStyle=T.mut;c.font=F(400,17);c.fillText(`${wsc==='tpl'?'القالب الثابت':'أسبوع '+wkLabel(wsc)} · ${ROLEL[a.role]} · ${p.goals.map(g=>g.name).join('، ')||'بدون أهداف'} · نوم ${a.sleepH} ساعات`,W-pad,pad+76);
+ c.fillStyle=T.mut;c.font=F(400,17);c.fillText(`${wsc==='tpl'?'القالب الثابت':'أسبوع '+wkLabel(wsc)} · ${a._shift?'وردية '+SHL[a._shift]:ROLEL[a.role]} · ${p.goals.map(g=>g.name).join('، ')||'بدون أهداف'} · نوم ${a.sleepH} ساعات`,W-pad,pad+76);
  const colW=(W-2*pad-ruler-gap*7)/7,colX=i=>W-pad-ruler-gap-(i+1)*colW-i*gap,y0=pad+head,yb=y0+dayH+12;
  p.days.forEach(d=>{const x=colX(d.i);c.fillStyle=T.s1;rr(x,y0,colW,dayH,10);c.fill();c.fillStyle=T.ink;c.font=F(700,18,'Alexandria');c.textAlign='right';c.fillText(d.n+((p.light||[]).includes(d.i)?' · خفيف':''),x+colW-12,y0+29);
   const wh=d.b.filter(b=>['work','light','goal'].includes(b.c)).reduce((t,b)=>t+b.e-b.s,0);c.fillStyle=T.mut;c.font=F(600,13);c.textAlign='left';c.fillText(hr(wh)+' س',x+12,y0+28)});
@@ -765,6 +781,7 @@ function renderWeek(theme,pp){
   if(h>=38){c.fillStyle=col[2];c.font=F(600,12);c.fillText(`${fmt(b.s)} – ${fmt(b.e)}`,x+colW-8,y+33)}
   if(h>=60&&b.u){c.fillStyle=T.mut;c.font=F(400,12);c.fillText(fit(b.u,colW-16),x+colW-8,y+50)}
  }));
+ if(WR){const y=yb+body+16,bh=WR-20;p.days.forEach(d=>{const x=colX(d.i);rr(x,y,colW,bh,10);c.fillStyle=T.s1;c.fill();c.setLineDash([5,4]);c.strokeStyle=T.line;c.lineWidth=1.2;c.stroke();c.setLineDash([]);c.textAlign='right';c.fillStyle=T.ink;c.font=F(700,13.5);c.fillText('جملة اليوم',x+colW-10,y+22);c.fillStyle=T.mut;c.font=F(400,12);[['الجملة',y+60],['المعنى',y+96]].forEach(([l,ly])=>{c.textAlign='right';c.fillText(l,x+colW-10,ly);c.beginPath();c.moveTo(x+10,ly+2.5);c.lineTo(x+colW-56,ly+2.5);c.strokeStyle=T.mut;c.lineWidth=0.8;c.stroke()})})}
  let fy=H-104,lx=W-pad;c.font=F(600,14);
  CATS.filter(([k])=>p.tot[k]>0).forEach(([k,n])=>{const col=T.c[k]||T.c.flex,tw=c.measureText(`${n} ${hr(p.tot[k])}س`).width+48;if(lx-tw<pad){lx=W-pad;fy+=28}c.textAlign='right';c.fillStyle=col[0];rr(lx-16,fy-12,16,14,4);c.fill();c.strokeStyle=col[1];c.setLineDash(col[3]?[3,3]:[]);c.stroke();c.setLineDash([]);c.fillStyle=T.ink;c.fillText(`${n} ${hr(p.tot[k])}س`,lx-24,fy);lx-=c.measureText(`${n} ${hr(p.tot[k])}س`).width+48});
  c.strokeStyle=T.line;c.beginPath();c.moveTo(pad,H-50.5);c.lineTo(W-pad,H-50.5);c.stroke();
@@ -792,11 +809,11 @@ function pdfOf(cv){
 async function makeImg(){
  try{await document.fonts.ready;await Promise.all(['800 40px Alexandria','700 18px Alexandria','700 13px Cairo','400 12px Cairo','600 12px Cairo'].map(f=>document.fonts.load(f).catch(()=>0)))}catch(e){}
  if(!RT||!RT.img)return;
- const th=RT.img.theme,cv=renderWeek(th);
- RT.img.url=cv.toDataURL('image/png');
- RT.img.png=await new Promise(r=>cv.toBlob(r,'image/png'));
- const lc=th=='light'?cv:renderWeek('light');RT.img.pdf=pdfOf(lc);
- drawRT();
+ const I=RT.img,th=I.theme,wr=!!I.wr,cv=renderWeek(th,null,{wr});
+ I.url=cv.toDataURL('image/png');
+ I.png=await new Promise(r=>cv.toBlob(r,'image/png'));
+ const lc=th=='light'?cv:renderWeek('light',null,{wr});I.pdf=pdfOf(lc);
+ if(RT&&RT.img===I)drawRT();
 }
 const tOpts=(a,b,sel)=>{let o='';for(let m=a;m<=b;m+=15)o+=`<option value="${m}"${m==sel?' selected':''}>${fmt(m)}</option>`;return o};
 function drawRT(){
@@ -807,7 +824,7 @@ function drawRT(){
  if(RT.img){
   $('ovt').textContent='تحميل الخطة';
   const I=RT.img;
-  $('ovb').innerHTML=`<div class="tg" style="margin:8px 0 12px"><button class="chip" type="button" data-act="imgth" data-v="dark" aria-pressed="${I.theme=='dark'}">صورة داكنة للموبايل</button><button class="chip" type="button" data-act="imgth" data-v="light" aria-pressed="${I.theme=='light'}">صورة فاتحة للطباعة</button></div>
+  $('ovb').innerHTML=`<div class="tg" style="margin:8px 0 12px"><button class="chip" type="button" data-act="imgth" data-v="dark" aria-pressed="${I.theme=='dark'}">صورة داكنة للموبايل</button><button class="chip" type="button" data-act="imgth" data-v="light" aria-pressed="${I.theme=='light'}">صورة فاتحة للطباعة</button><button class="chip" type="button" data-act="imgwr" aria-pressed="${!!I.wr}">خانة «جملة اليوم» للكتابة بخط إيدك</button></div>
   ${I.url?`<img src="${I.url}" alt="جدول الأسبوع" style="width:100%;border-radius:12px;border:1px solid var(--ln);display:block">`:'<p class="mut">جاري تجهيز الصورة…</p>'}
   ${DL||SA?`<div class="tg" style="margin-top:14px"><button class="btn pri" type="button" data-act="dlpng"${I.png?'':' disabled'}>احفظ الصورة PNG</button><button class="btn" type="button" data-act="dlpdf"${I.pdf?'':' disabled'}>احفظ PDF للطباعة (A4)</button></div>`:`<p class="mut" style="font-size:14px;margin:12px 0 0">لحفظها: على الموبايل اضغط مطولًا على الصورة ثم «حفظ الصورة». على الكمبيوتر كليك يمين على الصورة ثم «حفظ الصورة باسم».</p>`}
   <div class="nav"><span></span><button class="btn" type="button" data-act="rtx">إغلاق</button></div>`;
@@ -862,7 +879,7 @@ function drawRT(){
  h+=`<div class="nav"><button class="btn" type="button" data-act="${RT.issue?'rtb':'rtx'}">${RT.issue?'السابق':'إلغاء'}</button>${RT.issue&&!RT.same&&(()=>{const sp=rtSpec(RT);return sp&&(!sp.opts||RT.choice!=null)})()?'<button class="btn pri" type="button" data-act="rta">طبّق التعديل</button>':''}</div>`;
  $('ovb').innerHTML=h;
 }
-const emDef=p=>{const n=new Date(),m=n.getHours()*60+n.getMinutes();return Math.min(Math.max(Math.ceil(m/15)*15,p.wake),p.sleep-60)};
+const emDef=p=>{const n=new Date();let m=n.getHours()*60+n.getMinutes();if(m+1440<p.sleep)m+=1440;return Math.min(Math.max(Math.ceil(m/15)*15,p.wake),p.sleep-60)};
 function drawWK(){
  const W=RT.wk;let h='';
  if(W=='menu'){
@@ -886,6 +903,7 @@ function drawWK(){
   const off=RT.off||0,w=wxGet(off),n=(w.pins||[]).length+(w.light||[]).length;
   $('ovt').textContent=off?'جهّز الأسبوع الجاي':'الأسبوع ده بس';
   h=`<p class="mut" style="margin:0">${wkLabel(off)} · التعديلات هنا ما بتغيّرش قالبك الثابت.</p>
+  ${S.ans.role=='shift'?`<p style="margin:18px 0 6px;font-weight:700">وردية ${off?'الأسبوع الجاي':'الأسبوع ده'}</p>${shTg(off)}`:''}
   <p style="margin:18px 0 4px;font-weight:700">أيام خفيفة</p><p class="mut" style="margin:0 0 8px;font-size:14px">يوم بلا هدف ولا تمرين، والجدول يوزّع جلساتهم على باقي الأيام.</p>
   <div class="tg">${DAYS.map(([k,nm],j)=>`<button class="chip" type="button" data-act="wlight" data-off="${off}" data-i="${j}" aria-pressed="${(w.light||[]).includes(j)}">${nm}</button>`).join('')}</div>
   <div class="tg" style="margin-top:18px"><button class="btn" type="button" data-act="wadd" data-off="${off}">+ أضف بلوك ${off?'للأسبوع الجاي':'للأسبوع ده'}</button><button class="btn" type="button" data-act="wopen" data-off="${off}">افتح الجدول وعدّل أي بلوك</button></div>
@@ -917,7 +935,7 @@ function drawQ(){
  $('qn').textContent=`السؤال ${S.step+1} من ${Lq.length}`;
  $('qb').style.width=((S.step+1)/Lq.length*100)+'%';
  $('qt').textContent=q.t;
- $('qh').textContent=q.h||'';$('qh').hidden=!q.h;
+ const hh=(q.hs&&S.ans.role=='shift')?q.hs:q.h;$('qh').textContent=hh||'';$('qh').hidden=!hh;
  $('back').style.visibility=S.step==0?'hidden':'visible';
  const O=typeof q.o=='function'?q.o():q.o;
  $('next').hidden=!(q.text||q.multi||q.sel);
@@ -941,6 +959,7 @@ function finish(){
  const a={...DEF,...S.ans};
  if(!S.since){S.since=TODAY();if(gcOn()){gcHit('quiz-done',true);if(STATS)STATS.t++}}
  S.anchors=(a.anchors||[]).slice();
+ if(a.role=='shift'){S.ans.sAt=wkKey(0);if(S.wx)Object.values(S.wx).forEach(w=>{delete w.shift})}
  (a.habits||[]).forEach(t=>{const d=CARDDEF[t];if(d&&!S.habits.some(c=>c.type==d.type&&c.name==d.name))S.habits.push({id:uid(),...d,days:d.days.slice()})});
  const sel=(a.goals||[]).slice(0,3),old=S.goals||[];
  const ng=sel.map((t,i)=>{const o=old.find(g=>g.type==t),hrs=Math.max(1,Math.round(+a.goalHrs*SPLIT[sel.length-1][i]));return o?{...o,hrs}:{id:uid(),type:t,name:GOALT[t],hrs}});
@@ -948,15 +967,15 @@ function finish(){
  S.supps=S.supps||[];[].concat(a.suppPick||[]).forEach(k=>{const P=SUPP.find(q=>q[0]==k);if(P&&!S.supps.some(x=>x.pk==k))S.supps.push({id:uid(),pk:k,name:P[1],when:P[2],days:P[3]})});
  old.filter(g=>g.type=='custom').forEach(g=>ng.push(g));
  S.goals=ng;if(!S.money)S.money=blankMoney();
- S.view='board';S.tab='today';S.mday=widx(new Date());save();render();window.scrollTo(0,0);
+ S.view='board';S.tab='today';S.mday=TI();save();render();window.scrollTo(0,0);
 }
 
 function drawB(){
  const p=planW(0),wv=S.wv??0,a=p.a,b=burnout(p);
  $('bt').textContent=a.name?`خطة ${a.name}`:'خطتك';
- const lead=a.role=='emp'?`دوام ${a.empLen} ساعات`:a.role=='student'?`محاضرات ${a.lectDays} أيام`:a.role=='home'?`${a.homeHrs} ساعات منزل يوميًّا`:`${a.workHrs} ساعة عمل`;
+ const lead=a._shift?`وردية ${SHL[a._shift]} هذا الأسبوع · ${a.empLen} ساعات`:a.role=='emp'?`دوام ${a.empLen} ساعات`:a.role=='student'?`محاضرات ${a.lectDays} أيام`:a.role=='home'?`${a.homeHrs} ساعات منزل يوميًّا`:`${a.workHrs} ساعة عمل`;
  const sec=[].concat(a.second||[]).filter(k=>SECL[k]).map(k=>SECL[k]).join(' + ');
- $('bs').textContent=`${ROLEL[a.role]} · ${lead}${sec?' + '+sec:''} · ${p.goals.length} ${p.goals.length==1?'هدف':'أهداف'} · تركيزك في ${PEAKL[a.peak]}`;
+ $('bs').textContent=`${ROLEL[a._shift?'shift':a.role]} · ${lead}${sec?' + '+sec:''} · ${p.goals.length} ${p.goals.length==1?'هدف':'أهداف'} · تركيزك في ${PEAKL[a.peak]}`;
  $('bp').innerHTML=`<div class="tg" style="align-items:center"><button type="button" class="btn pri big" data-act="wkm">عدّل أسبوعك</button><button type="button" class="btn" data-act="dl">تحميل الخطة</button><button type="button" class="pill lv${b.lvl}" data-tab="week" style="border:0">مؤشر الضغط: ${b.label}</button></div>`;
  const hasM=S.anchors.includes('money');$('tab-money').hidden=!hasM;if(S.tab=='money'&&!hasM)S.tab='today';
  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab==S.tab));
@@ -1011,7 +1030,7 @@ function vMoney(){
 }
 
 function vToday(p){
- const now=new Date(),i=widx(now),lg=L(),d=p.days[i];
+ const now=planNow(),i=widx(now),lg=L(),d=p.days[i];
  const dateL=now.toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long'});
  const LT=lg.mvd||(p.light||[]).includes(i);
  const rowA=d.b.filter(x=>!(LT&&MVDHIDE.includes(x.c))).map(x=>{
@@ -1051,7 +1070,9 @@ function vToday(p){
 function vWeek(p,b){
  const mx=Math.max(1,...CATS.map(([c])=>p.tot[c])),sc=S.wv??0,w=sc==='tpl'?null:wxGet(sc),nW=w?(w.pins||[]).length+(w.light||[]).length:0;
  const seg=(v,t,u)=>`<button class="op" type="button" data-act="wv" data-v="${v}" aria-pressed="${String(sc)==String(v)}"><b>${t}</b><span>${u}</span></button>`;
- return `<div class="scope" role="group" aria-label="أي أسبوع تعرض؟">${seg(0,'هذا الأسبوع',wkLabel(0))}${seg(1,'الأسبوع الجاي',wkLabel(1))}${seg('tpl','القالب الثابت','يتكرر كل أسبوع')}</div>
+ const shA=S.ans.role=='shift',shL=o=>shA?' · وردية '+SHL[smodeOf(o)]:'';
+ return `<div class="scope" role="group" aria-label="أي أسبوع تعرض؟">${seg(0,'هذا الأسبوع',wkLabel(0)+shL(0))}${seg(1,'الأسبوع الجاي',wkLabel(1)+shL(1))}${seg('tpl','القالب الثابت','يتكرر كل أسبوع'+shL('tpl'))}</div>
+ ${shA&&w?`<div class="card" style="margin-top:12px"><div class="row" style="flex-wrap:wrap;gap:10px;border:0;padding:0"><div><div class="t">وردية ${sc?'الأسبوع الجاي':'هذا الأسبوع'}</div><div class="k mut">غيّرها لو اتبدّلت، والجدول كله يتظبط عليها: الشغل والنوم وباقي اليوم.</div></div>${shTg(sc)}</div></div>`:''}
  ${w?`<div class="card" style="margin-top:12px"><div class="row" style="flex-wrap:wrap;gap:10px;border:0;padding:0"><div><div class="t">أيام خفيفة ${sc?'في الأسبوع الجاي':'في هذا الأسبوع'}</div><div class="k mut">بلا هدف ولا تمرين، والجدول يوزّع جلساتهم على باقي الأيام.</div></div><div class="tg">${DAYS.map(([k,n],j)=>`<button class="chip" type="button" data-act="wlight" data-off="${sc}" data-i="${j}" aria-pressed="${(w.light||[]).includes(j)}">${n}</button>`).join('')}</div></div></div>`:''}
  <div class="g2" style="margin-top:24px">
  <div class="card"><h3>أولويات الأسبوع</h3><p class="mut" style="margin:0 0 8px;font-size:14px">من 1 إلى 3 نتائج، لو تحققت يعتبر أسبوعك ناجحًا.</p>${S.pri.map((x,j)=>`<label class="mut" for="pr-${j}" style="font-size:13px">الأولوية ${j+1}</label><input class="f" id="pr-${j}" data-pri="${j}" value="${esc(x.t)}" maxlength="80" style="margin-bottom:8px">`).join('')}</div>
@@ -1109,7 +1130,8 @@ function vSettings(p){
  ${(()=>{const rows=[];if(a.role=='emp')rows.push(['الدوام','cgo','cback',Math.round(+a.commute/2)]);if(a.role=='student'&&a.lect!='on')rows.push(['الجامعة','scgo','scback',30]);if(has(a,'job'))rows.push(['الدوام الثاني','jcgo','jcback',0]);
   const offD=a.role=='emp'?(OFF[a.offDays]||OFF.f):[],wf=[].concat(a.wfh||[]).map(Number);
   const cm=rows.length?`<div class="card" style="margin-top:16px"><h3>المواصلات</h3><p class="mut" style="margin:0 0 6px;font-size:14px">غيّر المدة في أي وقت، والجدول يعيد الترتيب حولها.</p>${rows.map(([n,g,b,df])=>`<div class="fl" style="align-items:end"><label>الذهاب إلى ${n}<select class="f" id="cm-${g}" data-set="ans" data-k="${g}">${opt(COMO,a[g]??df)}</select></label><label>الرجوع<select class="f" id="cm-${b}" data-set="ans" data-k="${b}">${opt(COMB,a[b]??-1)}</select></label></div>`).join('')}${a.role=='emp'?`<p style="margin:16px 0 4px;font-weight:700">أيام العمل من البيت</p><p class="mut" style="margin:0 0 8px;font-size:14px">في الأيام دي الدوام زي ما هو، من غير مواصلات.</p><div class="tg">${DAYS.filter(([k])=>!offD.includes(k)).map(([k,nm])=>{const j=DAYS.findIndex(x=>x[0]==k);return `<button class="chip" type="button" data-act="wfh" data-i="${j}" aria-pressed="${wf.includes(j)}">${nm}</button>`}).join('')}</div>`:''}</div>`:'';
-  const sl=`<div class="card" style="margin-top:16px"><h3>النوم والقيلولة</h3><div class="fl"><label>ساعة النوم<select class="f" id="set-sleep" data-set="ans" data-k="sleep">${opt(Q.find(q=>q.id=='sleep').o(),a.sleep)}</select></label><label>ساعات النوم<select class="f" id="set-sleepH" data-set="ans" data-k="sleepH">${opt(Q.find(q=>q.id=='sleepH').o(),a.sleepH)}</select></label><label>القيلولة<select class="f" id="set-nap" data-set="ans" data-k="nap">${opt(NAPO,a.nap)}</select></label></div></div>`;
+  const A0={...DEF,...S.ans},sh=A0.role=='shift'?`<div class="card" style="margin-top:16px"><h3>الورديات</h3><div class="fl"><label>بداية النهارية<select class="f" id="set-dStart" data-set="ans" data-k="dStart">${opt(TIMES,A0.dStart)}</select></label><label>مدتها<select class="f" id="set-dLen" data-set="ans" data-k="dLen">${opt(LENO,A0.dLen)}</select></label><label>بداية الليلية<select class="f" id="set-nStart" data-set="ans" data-k="nStart">${opt(TIMES,A0.nStart)}</select></label><label>مدتها<select class="f" id="set-nLen" data-set="ans" data-k="nLen">${opt(LENO,A0.nLen)}</select></label><label>النظام<select class="f" id="set-spat" data-set="ans" data-str="1" data-k="spat">${opt([['alt','أسبوع وأسبوع'],['alt2','أسبوعين وأسبوعين'],['pick','بحددها كل أسبوع']],A0.spat)}</select></label></div><p style="margin:14px 0 6px;font-weight:700">وردية هذا الأسبوع</p>${shTg(0)}</div>`:'';
+  const sl=sh+`<div class="card" style="margin-top:16px"><h3>النوم والقيلولة</h3><div class="fl"><label>${A0.role=='shift'?'النوم في الأسابيع النهارية':'ساعة النوم'}<select class="f" id="set-sleep" data-set="ans" data-k="sleep">${opt(Q.find(q=>q.id=='sleep').o(),A0.sleep)}</select></label>${A0.role=='shift'?`<label>النوم في الأسابيع الليلية<select class="f" id="set-nsleep" data-set="ans" data-k="nsleep">${opt(Q.find(q=>q.id=='nsleep').o(),A0.nsleep??nsDef(A0))}</select></label>`:''}<label>ساعات النوم<select class="f" id="set-sleepH" data-set="ans" data-k="sleepH">${opt(Q.find(q=>q.id=='sleepH').o(),a.sleepH)}</select></label><label>القيلولة<select class="f" id="set-nap" data-set="ans" data-k="nap">${opt(NAPO,a.nap)}</select></label></div></div>`;
   return cm+sl})()}
  <div class="card" style="margin-top:16px"><h3>ركائز اليوم</h3><div class="tg">${AN.map(([k,n])=>`<button class="chip" type="button" data-act="anc" data-v="${k}" aria-pressed="${S.anchors.includes(k)}">${n}</button>`).join('')}</div>${S.anchors.includes('water')?`<div class="fl"><label>هدف الماء (أكواب)<select class="f" id="set-water" data-set="water">${opt([[6,'6'],[8,'8'],[10,'10'],[12,'12']],S.water)}</select></label></div>`:''}</div>
  <div class="card" style="margin-top:16px"><h3>بطاقات العادات</h3>${S.habits.map(c=>`<div style="border-top:1px solid var(--ln);padding-top:12px;margin-top:12px"><div class="fl">
@@ -1176,30 +1198,32 @@ document.addEventListener('click',e=>{
  if(act=='rtc'){const v=t.dataset.v;RT.choice=isNaN(v)?v:+v;drawRT();return}
  if(act=='rtb'){RT.issue=null;RT.choice=null;drawRT();return}
  if(act=='rtx'){RT=null;drawRT();return}
- if(act=='dl'){RT={img:{theme:applyTheme()}};drawRT();makeImg();if(!DL&&window.claude?.use)Promise.resolve(window.claude.use('downloads')).then(d=>{DL=d||null;if(RT&&RT.img)drawRT()}).catch(()=>{});return}
- if(act=='imgth'){RT.img={theme:t.dataset.v};drawRT();makeImg();return}
+ if(act=='dl'){RT={img:{theme:applyTheme(),wr:(S.habits||[]).some(c=>c.type=='lang')}};drawRT();makeImg();if(!DL&&window.claude?.use)Promise.resolve(window.claude.use('downloads')).then(d=>{DL=d||null;if(RT&&RT.img)drawRT()}).catch(()=>{});return}
+ if(act=='imgth'){RT.img={theme:t.dataset.v,wr:RT.img.wr};drawRT();makeImg();return}
+ if(act=='imgwr'){RT.img={theme:RT.img.theme,wr:!RT.img.wr};drawRT();makeImg();return}
  if(act=='dlpng'||act=='dlpdf'){const I=RT&&RT.img;if(!I)return;const pdf=act=='dlpdf';const data=pdf?I.pdf:I.png;if(!data)return;
   if(!DL){if(!SA)return;if(!S.gcd&&gcOn()){S.gcd=1;gcHit('download',true);if(STATS)STATS.d++;save();drawStats()}const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=(S.ans.name?'خطة '+S.ans.name:'خطة الأسبوع')+(pdf?'.pdf':'.png');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('تم التحميل');return}
   DL.save({filename:(S.ans.name?'خطة '+S.ans.name:'خطة الأسبوع')+(pdf?'.pdf':'.png'),data}).then(()=>toast('تم الحفظ')).catch(er=>{if(er&&er.code=='declined')return;if(er&&er.code=='rate_limited'){toast('انتظر لحظة وحاول مرة أخرى');return}toast('لم يتم الحفظ. احفظ الصورة يدويًّا.')});return}
  if(act=='ed'){const scope=S.tab=='week'?(S.wv??0):0,p=planW(scope),d=p.days[+t.dataset.day],x=d&&d.b.find(b=>b.k==t.dataset.k&&b.s==+t.dataset.s);if(!x)return;const own=/^(own|emg)\|/.test(String(x.k));RT={ed:{day:d.i,k:x.k,c:x.c,t:x.t,u:x.u,gid:x.gid,s:x.s,e:x.e,pin:x.pin||null,pw:!!x.pw,own,emg:x.c=='emg'},v:{},off:scope===1?1:0,sc:(x.c=='emg'||x.pw)?'w':(scope==='tpl'?'tpl':'w')};drawRT();return}
- if(act=='add'){const scope=S.tab=='week'?(S.wv??0):0;RT={add:{days:[S.tab=='week'?S.wday:widx(new Date())]},v:{},off:scope===1?1:0,sc:scope==='tpl'?'tpl':'w'};drawRT();return}
+ if(act=='add'){const scope=S.tab=='week'?(S.wv??0):0;RT={add:{days:[S.tab=='week'?S.wday:TI()]},v:{},off:scope===1?1:0,sc:scope==='tpl'?'tpl':'w'};drawRT();return}
  if(act=='sc'){RT.sc=t.dataset.v;RT.err=null;drawRT();return}
  if(act=='rate'){if(S.rated)return;const n=+t.dataset.v;if(!S.rated&&gcOn()){gcHit('rate-'+n,true);if(STATS)STATS.r[n]++}S.rated=n;save();render();toast('شكرًا على تقييمك');return}
  if(act=='wkm'){RT={wk:'menu'};CONF2=false;drawRT();return}
  if(act=='wko'){const v=t.dataset.v;if(v=='emg')RT={wk:'emg',v:{}};else if(v=='tpl'){RT=null;S.tab='week';S.wv='tpl';save();render();window.scrollTo(0,0);return}else RT={wk:'w',off:+v.slice(1)};drawRT();return}
  if(act=='emlt'){RT.v=RT.v||{};RT.v['em-l']=!(RT.v['em-l']??true);drawRT();return}
  if(act=='emsave'){
-  const p=plan(stOf(0)),v=RT.v||{},i=widx(new Date()),s1=+(v['em-s']??emDef(p)),dd=String(v['em-d']??'60'),e1=dd=='rest'?p.sleep-30:Math.min(s1+(+dd),p.sleep-30);
+  const p=plan(stOf(0)),v=RT.v||{},i=TI(),s1=+(v['em-s']??emDef(p)),dd=String(v['em-d']??'60'),e1=dd=='rest'?p.sleep-30:Math.min(s1+(+dd),p.sleep-30);
   if(e1-s1<15){RT.err='الوقت الباقي قبل النوم قصير جدًّا. اختر وقتًا أبكر.';drawRT();return}
   const id=uid(),q={id,day:i,k:'emg|'+id,c:'emg',t:String(v['em-t']||'').trim()||'ظرف طارئ',u:'طارئ النهارده',s:s1,e:e1};
   const cl=JSON.parse(JSON.stringify(S));cl.wx=cl.wx||{};const cw=cl.wx[wkKey(0)]=cl.wx[wkKey(0)]||{pins:[],light:[]};cw.pins=(cw.pins||[]).concat([q]);
   if(plan(stOf(0,cl)).dropped.some(x=>x.id==id)){RT.err='الوقت ده متعارض مع وقت النوم أو مع طارئ أو تعديل تاني. اختر وقتًا آخر.';drawRT();return}
   WX(0).pins.push(q);if(v['em-l']??true)L().mvd=true;RT=null;S.tab='today';save();render();toast('اتحجز وقت للطارئ');return;
  }
- if(act=='wlight'){const o=+t.dataset.off,j=+t.dataset.i,w=WX(o),k=w.light.indexOf(j);if(k<0)w.light.push(j);else w.light.splice(k,1);if(o==0&&j==widx(new Date())&&k>=0)L().mvd=false;save();render();return}
- if(act=='wadd'){const o=+t.dataset.off;RT={add:{days:[o?0:widx(new Date())]},v:{},off:o,sc:'w'};drawRT();return}
+ if(act=='wlight'){const o=+t.dataset.off,j=+t.dataset.i,w=WX(o),k=w.light.indexOf(j);if(k<0)w.light.push(j);else w.light.splice(k,1);if(o==0&&j==TI()&&k>=0)L().mvd=false;save();render();return}
+ if(act=='wadd'){const o=+t.dataset.off;RT={add:{days:[o?0:TI()]},v:{},off:o,sc:'w'};drawRT();return}
  if(act=='wopen'){const o=+t.dataset.off;RT=null;S.tab='week';S.wv=o;save();render();window.scrollTo(0,0);return}
  if(act=='wclr'){if(!CONF2){CONF2=true;render();return}CONF2=false;if(S.wx)delete S.wx[wkKey(+t.dataset.off)];if(RT&&RT.wk)RT={wk:'menu'};save();render();toast('رجع الأسبوع للقالب الثابت');return}
+ if(act=='wshift'){const o=+t.dataset.off;WX(o).shift=t.dataset.v;save();render();toast('اتظبط الأسبوع على الوردية '+SHL[t.dataset.v]);return}
  if(act=='wv'){const v=t.dataset.v;S.wv=v=='tpl'?'tpl':+v;CONF2=false;save();render();return}
  if(act=='nx'){const g=(S.goals||[]).find(g=>g.id==t.dataset.gid);if(!g)return;RT={nx:{gid:g.id},v:{'nx-t':g.next||''}};drawRT();return}
  if(act=='nxsave'){const g=(S.goals||[]).find(g=>g.id==RT.nx.gid),tx=String((RT.v||{})['nx-t']??'').trim();if(RT.nx.after&&!tx){toast('اكتب الخطوة الجاية أو اضغط «لسه مخلصتهاش»');return}if(g)g.next=tx;RT=null;save();render();toast(tx?'اتسجلت الخطوة الجاية':'اتشالت الخطوة');return}
@@ -1209,7 +1233,7 @@ document.addEventListener('click',e=>{
   const v=RT.v||{},E=RT.ed,TP=RT.sc=='tpl',off=RT.off||0,wk=wkKey(off);
   const cl=JSON.parse(JSON.stringify(S));cl.pins=cl.pins||[];cl.wx=cl.wx||{};const cw=cl.wx[wk]=cl.wx[wk]||{pins:[],light:[]};cw.pins=cw.pins||[];cw.light=cw.light||[];
   const same=q=>E&&((q.day==E.day&&q.k==E.k)||(E.pin&&q.id==E.pin));
-  const commit=(msg)=>{S.pins=cl.pins;S.wx=cl.wx;if(!cw.pins.length&&!cw.light.length)delete S.wx[wk];RT=null;save();render();toast(msg)};
+  const commit=(msg)=>{S.pins=cl.pins;S.wx=cl.wx;if(!cw.pins.length&&!cw.light.length&&!cw.shift)delete S.wx[wk];RT=null;save();render();toast(msg)};
   if(act=='edreset'){if(E.pw)cw.pins=cw.pins.filter(q=>!same(q));else cl.pins=cl.pins.filter(q=>!same(q));commit('رجع للجدول التلقائي');return}
   if(act=='edskip'){
    if(TP){cl.pins=cl.pins.filter(q=>!same(q));if(E.pw)cw.pins=cw.pins.filter(q=>!same(q));if(!E.own)cl.pins.push({id:uid(),day:E.day,k:E.k,t:E.t,skip:true})}
@@ -1245,7 +1269,7 @@ document.addEventListener('click',e=>{
  else if(act=='meal'){const j=+t.dataset.i;lg.meals[j]=lg.meals[j]?0:1}
  else if(act=='q+'){lg.quran[id]=(+lg.quran[id]||0)+1}
  else if(act=='q-'){lg.quran[id]=Math.max(0,(+lg.quran[id]||0)-1)}
- else if(act=='mvd'){const j=widx(new Date()),w=(S.wx||{})[wkKey(0)];if(w&&(w.light||[]).includes(j)){w.light=w.light.filter(x=>x!=j);lg.mvd=false}else lg.mvd=!lg.mvd}
+ else if(act=='mvd'){const j=TI(),w=(S.wx||{})[wkKey(0)];if(w&&(w.light||[]).includes(j)){w.light=w.light.filter(x=>x!=j);lg.mvd=false}else lg.mvd=!lg.mvd}
  else if(act=='wfh'){const j=+t.dataset.i,w=[].concat(S.ans.wfh||[]).map(Number),k=w.indexOf(j);if(k<0)w.push(j);else w.splice(k,1);S.ans.wfh=w}
  else if(act=='adj'){const x=S.adj.find(a=>a.id==id);if(x){x.st=t.dataset.v;if(x.st=='more'){save();RT={kind:x.t.kind,cat:x.t.cat,id:x.t.id,gid:x.t.gid||((S.goals||[])[0]||{}).id,day:x.t.day,issue:null,choice:null}}}}
  else if(act=='anc'){const v=t.dataset.v,k=S.anchors.indexOf(v);if(k<0)S.anchors.push(v);else S.anchors.splice(k,1)}
@@ -1294,7 +1318,7 @@ document.addEventListener('change',e=>{
  if(el.tagName!='SELECT')return;
  if(el.dataset.mset=='cur'){S.money.cur=el.value}
  else if(el.dataset.set=='shift'){S.ans.shiftUse=el.value}
- else if(el.dataset.set=='ans'){S.ans[el.dataset.k]=+el.value}
+ else if(el.dataset.set=='ans'){S.ans[el.dataset.k]=el.dataset.str?el.value:+el.value}
  else if(el.dataset.g){const g=S.goals.find(g=>g.id==el.dataset.g);if(g){const f=el.dataset.f;if(f=='mode'){if(el.value=='days'){g.days=(g.days&&g.days.length)?g.days:[0,2,4];g.per=g.per||60}else{if(g.days&&g.days.length)g.hrs=Math.max(1,Math.round((+g.per||60)*g.days.length/60));g.days=[]}}else g[f]=+el.value}}
  else if(el.dataset.set=='water'){S.water=+el.value}
  else if(el.dataset.h){const c=S.habits.find(c=>c.id==el.dataset.h);if(c){const f=el.dataset.f;c[f]=f=='min'?+el.value:el.value;if(f=='freq'&&el.value=='weekly')c.days=[restIdx()]}}
