@@ -239,6 +239,8 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--ac);outline:0}
 .fll{display:flex;flex-direction:column;gap:8px}.flb{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:10px 12px;border-radius:8px;border:0;background:var(--s1);box-shadow:var(--sh);min-height:52px}.flb:hover{background:var(--cardh)}.flb:disabled{opacity:.5}.flb>span:nth-child(2){flex:1}.flb b{display:block;font-size:15px;font-weight:600}.flb small{color:var(--mut);font-size:13px}.flb em{font-style:normal;font-weight:700;color:var(--ac2);white-space:nowrap;font-size:14px}.fla{width:6px;height:32px;border-radius:3px;background:var(--lb);flex:none}.flr{margin-top:8px;box-shadow:none;border:1.5px dashed var(--ln)}
 #cmenu{position:fixed;z-index:65;background:var(--card);color:var(--ink);border-radius:10px;padding:6px;box-shadow:0 8px 24px rgba(9,30,66,.3),0 0 1px rgba(9,30,66,.31);display:flex;flex-direction:column;min-width:210px}#cmenu button{border:0;background:none;text-align:start;padding:9px 12px;border-radius:6px;font-weight:500;font-size:14px}#cmenu button:hover,#cmenu button:focus-visible{background:var(--btnb)}
 #pbar{position:fixed;top:58px;inset-inline:0;margin:auto;width:max-content;max-width:94vw;z-index:18;background:var(--ac);color:var(--acink);padding:9px 14px;border-radius:8px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.3)}#pbar button{flex:none;border:0;border-radius:6px;padding:5px 14px;background:rgba(255,255,255,.25);color:inherit;font-weight:700}
+[id^=set-]{scroll-margin-top:64px}
+.calo{margin:14px 0 0;padding-inline-start:20px;font-size:14px;display:flex;flex-direction:column;gap:4px}
 body.pasting .tl,body.pasting .tl *{cursor:copy!important}body.pasting #pop{display:none}.edq{margin-top:4px}
 body.dragon,body.dragon *{cursor:grabbing!important}
 body.dragon{user-select:none;-webkit-user-select:none}
@@ -1056,6 +1058,78 @@ document.addEventListener('keydown',e=>{
  else if(k=='KeyV'&&CLIP){const f=e.target.closest&&e.target.closest('.tc.fx');e.preventDefault();if(f)pasteAt(CLIP,+f.dataset.day,+f.dataset.s);else startPaste(CLIP)}
  else if(k=='KeyZ'&&UNDO){e.preventDefault();const u=document.createElement('button');u.dataset.act='undo';u.hidden=true;document.body.appendChild(u);u.click();u.remove()}
 });
+/* ---- reminders: essentials only ---- */
+const REM=()=>({on:0,supp:1,water:1,pri:1,every:180,...(S.rem||{})});
+const remKey='wkplanner.rem';let SWR=null,REMLAST=null;
+const remSup=()=>'Notification' in window&&window.isSecureContext;
+const remPerm=()=>{try{return remSup()?Notification.permission:'none'}catch(e){return'none'}};
+function remItems(p,i){const R=REM(),lg=S.log[TODAY()]||{sup:{},done:{},water:0},out=[],G={};
+ if(R.supp&&S.anchors.includes('supps'))(p.supp[i]||[]).forEach(x=>{(G[x.t]=G[x.t]||[]).push(x)});
+ Object.entries(G).forEach(([t,L])=>{const l=L.filter(x=>!(lg.sup||{})[x.id]);out.push({id:'s'+t,k:'supp',t:+t,ids:L.map(x=>x.id),off:!l.length,title:tx('ميعاد المكمل أو الدواء','Supplement or medicine time'),body:(l.length?l:L).map(x=>x.name).join(tx('، ',', '))})});
+ if(R.pri){const g=p.goals[0],x=g&&!lg.mvd&&!(p.light||[]).includes(i)&&p.days[i].b.find(b=>b.c=='goal'&&b.gid==g.id);if(x)out.push({id:'p'+x.s,k:'pri',t:x.s-10,off:!!(lg.done||{})[bkey(x)],title:tx(`«${x.t}» بعد 10 دقايق`,`“${TR(x.t)}” in 10 minutes`),body:g.next?tx('الخطوة الجاية: ','Next step: ')+g.next:tx('ده أهم هدف عندك النهارده','Your top priority today')})}
+ if(R.water&&S.anchors.includes('water'))for(let t=Math.ceil((p.wake+60)/30)*30;t<=p.sleep-90;t+=+R.every){const n=out.find(o=>o.k=='supp'&&Math.abs(o.t-t)<=20);if(n){n.w=1;continue}out.push({id:'w'+t,k:'water',t,off:(lg.water||0)>=S.water,title:tx('وقت كوب مية','Time for a glass of water'),body:tx(`شربت ${lg.water||0} من ${S.water} أكواب`,`${lg.water||0} of ${S.water} glasses so far`)})}
+ out.forEach(o=>{if(o.w)o.body+=tx(' · مع كوب مية',' · with a glass of water')});
+ return out.sort((a,b)=>a.t-b.t)}
+const remNow=()=>{const d=planNow();d.setHours(0,0,0,0);return(Date.now()-d.getTime())/60000};
+const remFired=()=>{try{const f=JSON.parse(localStorage.getItem(remKey)||'{}');return f.d==TODAY()?f:{d:TODAY(),f:{}}}catch(e){return{d:TODAY(),f:{}}}};
+async function remShow(o,test){
+ REMLAST={...o,day:TODAY(),test};
+ const done=o.k=='water'?tx('شربت','Done'):o.k=='supp'?tx('أخدته','Taken'):'';
+ if(!document.hidden||remPerm()!='granted')toastA(o.title+' · '+o.body,done&&!test?[['remdo',done]]:[]);
+ if(remPerm()!='granted')return;
+ const opt={body:o.body,tag:'wkp-'+o.id,lang:LANG,dir:LANG=='en'?'ltr':'rtl',requireInteraction:o.k=='supp',data:{id:o.id,k:o.k,ids:o.ids,day:TODAY()}};
+ try{if(SWR&&SWR.active){await SWR.showNotification(o.title,{...opt,actions:done&&!test?[{action:'done',title:done}]:[]});return}}catch(e){}
+ try{const n=new Notification(o.title,opt);n.onclick=()=>{window.focus();n.close()}}catch(e){}}
+function remDone(o){if(!o||o.day!=TODAY())return;const lg=L();if(o.k=='supp')(o.ids||[]).forEach(id=>lg.sup[id]=true);else if(o.k=='water')lg.water++;save();if(!RT)render()}
+function remTick(){if(!REM().on||S.view=='quiz'||!S.since)return;let p;try{p=planW(0)}catch(e){return}
+ const n=remNow(),f=remFired(),due=remItems(p,TI()).filter(o=>!o.off&&!f.f[o.id]&&n>=o.t&&n<o.t+20);if(!due.length)return;
+ due.forEach(o=>f.f[o.id]=1);try{localStorage.setItem(remKey,JSON.stringify(f))}catch(e){}
+ due.forEach(o=>remShow(o))}
+async function remReg(){if(SWR||!SA||!('serviceWorker' in navigator)||!window.isSecureContext)return;try{await navigator.serviceWorker.register('sw.js');SWR=await navigator.serviceWorker.ready}catch(e){SWR=null}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.rem=='done')remDone(e.data.d)});
+setInterval(remTick,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)remTick()});
+async function remOn(){let pm=remPerm();if(pm=='default'){try{pm=await Notification.requestPermission()}catch(e){}}
+ S.rem={...REM(),on:1};if(!S.anchors.includes('water')&&!S.anchors.includes('supps')&&REM().water)S.anchors.push('water');save();await Promise.race([remReg(),new Promise(r=>setTimeout(r,2500))]);render();
+ toast(pm=='granted'?tx('التنبيهات اشتغلت','Reminders are on'):tx('التنبيهات هتظهر جوه الصفحة بس','Reminders will only show inside the page'))}
+function vRemMini(p,i){const R=REM(),n=remNow(),nx=R.on&&remItems(p,i).find(o=>!o.off&&o.t>n);
+ return `<div class="card"><h3>${tx('تنبيهات الضروريات','Essential reminders')}</h3>${R.on?`<div class="row"><span>${nx?`${esc(nx.k=='supp'?nx.body:nx.title)}`:tx('مفيش تنبيهات باقية النهارده','No more reminders today')}</span>${nx?`<b>${fmt(nx.t)}</b>`:''}</div><button class="mini" type="button" data-act="goset" data-v="rem">${tx('الإعدادات','Settings')}</button>`:`<p class="mut" style="margin:0 0 10px">${tx('المكملات والمية وأهم هدف في يومك بس.','Only supplements, water and your top goal of the day.')}</p><button class="btn pri" type="button" data-act="remon">${tx('شغّل التنبيهات','Turn on reminders')}</button>`}</div>`}
+function vRem(p){const R=REM(),pm=remPerm(),it=remItems(p,TI()),ch=(k,l)=>`<button class="chip" type="button" data-act="remtg" data-k="${k}" aria-pressed="${!!R[k]&&(k=='pri'||S.anchors.includes(k=='supp'?'supps':'water'))}">${l}</button>`;
+ return `<div class="card" id="set-rem" style="margin-top:16px"><h3>${tx('تنبيهات الضروريات','Essential reminders')}</h3>
+ <div class="tg">${R.on?`<button class="btn" type="button" data-act="remoff">${tx('وقّف التنبيهات','Turn off')}</button><button class="btn" type="button" data-act="remtest">${tx('جرّب تنبيه دلوقتي','Send a test')}</button>`:`<button class="btn pri" type="button" data-act="remon">${tx('شغّل التنبيهات','Turn on reminders')}</button>`}</div>
+ ${R.on&&pm=='denied'?`<div class="notes"><b>${tx('المتصفح مانع التنبيهات','Your browser is blocking notifications')}</b><div>${tx('افتح علامة القفل جنب عنوان الموقع، واسمح بـ Notifications، وبعدها حدّث الصفحة.','Open the lock icon next to the address, allow Notifications, then reload.')}</div></div>`:R.on&&pm=='none'?`<div class="notes"><b>${tx('التنبيهات هنا هتظهر جوه الصفحة بس','Reminders only show inside this page')}</b><div>${tx('على الآيفون: أضف الموقع للشاشة الرئيسية الأول.','On iPhone, add the site to your Home Screen first.')}</div></div>`:R.on&&pm=='default'?`<div class="notes"><b>${tx('لسه محتاجين إذن المتصفح','The browser still needs your permission')}</b><div><button class="mini" type="button" data-act="remon">${tx('اسمح بالتنبيهات','Allow notifications')}</button></div></div>`:''}
+ <div class="bll" style="margin-top:14px">${tx('نبّهني بإيه؟','Remind me about')}</div><div class="tg">${ch('supp',tx('المكملات والأدوية','Supplements and medicine'))}${ch('water',tx('شرب المية','Water'))}${ch('pri',tx('أهم هدف في اليوم','Top goal of the day'))}</div>
+ ${R.water&&S.anchors.includes('water')?`<div class="fl"><label>${tx('تنبيه المية','Water reminder')}<select class="f" id="rem-every" data-rem="every">${[[120,tx('كل ساعتين','Every 2 hours')],[180,tx('كل 3 ساعات','Every 3 hours')],[240,tx('كل 4 ساعات','Every 4 hours')]].map(([v,l])=>`<option value="${v}"${v==R.every?' selected':''}>${l}</option>`).join('')}</select></label></div>`:''}
+ <div class="bll" style="margin-top:14px">${tx(`تنبيهات النهارده: ${it.length}`,`Today's reminders: ${it.length}`)}</div>${it.map(o=>`<div class="row"${o.off||o.t<remNow()?' style="opacity:.55"':''}><span>${esc(o.k=='supp'?o.body:o.title)}</span><b>${fmt(o.t)}</b></div>`).join('')}
+ ${R.supp&&S.anchors.includes('supps')&&!(S.supps||[]).some(x=>String(x.name||'').trim())?`<p class="mut" style="margin:8px 0 0">${tx('أضف أسماء المكملات ومواعيدها من تحت عشان ننبهك بيها.','Add your supplements and their times below to be reminded.')}</p>`:''}
+ <p class="mut" style="font-size:13px;margin:10px 0 0">${tx('لازم الموقع يفضل مفتوح، حتى لو في تبويب ورا. لو عايز تنبيهات والموقع مقفول، انقل أسبوعك لجوجل كالندر.','Keep the site open, even in a background tab. For reminders while it is closed, send your week to Google Calendar.')} <button class="mini" type="button" data-act="cal">${tx('جوجل كالندر','Google Calendar')}</button></p></div>`}
+/* ---- Google Calendar: standard .ics file, or one event at a time by link ---- */
+const CALG=[['work',()=>tx('الشغل والدراسة','Work and study'),['work','light','review']],['goal',()=>tx('الأهداف','Goals'),['goal']],['sport',()=>tx('الرياضة','Exercise'),['sport']],['own',()=>tx('المواعيد','Appointments'),['own','emg']],['supp',()=>tx('المكملات والأدوية','Supplements and medicine'),[]],['personal',()=>tx('المساحة الشخصية','Personal time'),['personal']],['family',()=>tx('الأسرة والراحة','Family and rest'),['family']],['rout',()=>tx('الروتين والأكل والمواصلات','Routines, meals, commute'),['habit','meal','move','nap']]];
+const calHash=t=>{let h=5381;for(const c of String(t))h=((h*33)^c.codePointAt(0))>>>0;return h.toString(36)};
+function calEvents(off,sel){const p=planW(off),w=wkStart(off),out=[],now=Date.now(),at=(i,m)=>new Date(w.getFullYear(),w.getMonth(),w.getDate()+i,0,m),ok=new Set(CALG.filter(g=>sel.includes(g[0])).flatMap(g=>g[2]));
+ p.days.forEach(d=>{const n={},add=(key,s,e,t,u,al)=>{const j=n[key]=(n[key]||0)+1,a=at(d.i,s),b=at(d.i,e);if(b.getTime()<=now)return;out.push({id:`${ymd(at(d.i,720))}-${calHash(key)}-${j}@wkplanner`,a,b,t:TR(t),u,al,day:d.i,s,e})};
+  const B=[];d.b.forEach(x=>{if(!ok.has(x.c)||(x.k=='family|يوم راحة'&&!x.pin))return;const l=B[B.length-1];if(l&&l.k==x.k&&l.e==x.s)l.e=x.e;else B.push({...x})});
+  B.forEach(x=>{const g=x.c=='goal'&&p.goals.find(g=>g.id==x.gid);add(x.k,x.s,x.e,x.t,g&&g.next?tx('الخطوة الجاية: ','Next step: ')+g.next:'',10)});
+  if(sel.includes('supp')&&S.anchors.includes('supps'))(p.supp[d.i]||[]).forEach(x=>add('supp|'+x.id,x.t,x.t+10,x.name,'',0))});
+ return out.sort((x,y)=>x.a-y.a)}
+const calZ=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,'');
+const calLink=e=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(e.t)+'&dates='+calZ(e.a)+'/'+calZ(e.b)+(e.u?'&details='+encodeURIComponent(e.u):'');
+function calFile(L){const en=new TextEncoder(),esc1=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+ const fold=l=>{let o='',n=0;for(const c of l){const b=en.encode(c).length;if(n+b>73){o+='\r\n ';n=1}o+=c;n+=b}return o},st=calZ(new Date()),seq=Math.floor(Date.now()/60000)-29000000;
+ const R=['BEGIN:VCALENDAR','VERSION:2.0',"PRODID:-//Anany's Weekly Planner//AR","CALSCALE:GREGORIAN",'METHOD:PUBLISH',"X-WR-CALNAME:Anany's Weekly Planner"];
+ L.forEach(e=>{R.push('BEGIN:VEVENT','UID:'+e.id,'DTSTAMP:'+st,'SEQUENCE:'+seq,'DTSTART:'+calZ(e.a),'DTEND:'+calZ(e.b),'SUMMARY:'+esc1(e.t));if(e.u)R.push('DESCRIPTION:'+esc1(e.u));R.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc1(e.t),'TRIGGER:'+(e.al?`-PT${e.al}M`:'PT0M'),'END:VALARM','END:VEVENT')});
+ R.push('END:VCALENDAR');return new Blob([R.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})}
+function drawCal(){const C=RT.cal,L=calEvents(C.off,C.sel),b=(o,l)=>`<button class="chip bch" type="button" data-act="calw" data-v="${o}" aria-pressed="${C.off==o}">${l}<small>${wkLabel(o)}</small></button>`;
+ $('ovt').textContent=tx('انقل أسبوعك لجوجل كالندر','Send your week to Google Calendar');
+ $('ovb').innerHTML=`<div class="tg" style="margin-top:12px">${b(1,tx('الأسبوع الجاي','Next week'))}${b(0,tx('باقي الأسبوع ده','Rest of this week'))}</div>
+ <div class="bll" style="margin-top:14px">${tx('إيه اللي يتنقل؟','What to include')}</div><div class="tg">${CALG.map(([k,l])=>`<button class="chip" type="button" data-act="calg" data-v="${k}" aria-pressed="${C.sel.includes(k)}">${l()}</button>`).join('')}</div>
+ <div class="tg" style="margin-top:16px"><button class="btn pri" type="button" data-act="caldl"${L.length?'':' disabled'}>${tx(`نزّل ملف التقويم · ${L.length} ميعاد`,`Download calendar file · ${L.length} events`)}</button><a class="btn" href="https://calendar.google.com/calendar/r/settings/export" target="_blank" rel="noopener">${tx('افتح صفحة الاستيراد','Open the import page')}</a></div>
+ <ol class="calo"><li>${tx('نزّل الملف، وبعدها افتح صفحة الاستيراد في جوجل من الكمبيوتر.','Download the file, then open the Google import page on a computer.')}</li><li>${tx('اختار الملف، واختار التقويم اللي هيتحط فيه.','Choose the file and the calendar to put it in.')}</li><li>${tx('دوس Import، والمواعيد هتظهر على موبايلك كمان.','Press Import. The events also show on your phone.')}</li></ol>
+ <p class="mut" style="font-size:13px;margin:8px 0 0">${tx('الأحسن تعمل تقويم منفصل باسم «أسبوعي». لو غيّرت الجدول، تمسح مواعيده وتستورد من جديد من غير ما تلمس مواعيدك التانية.','Best to use a separate calendar such as “My week”. If your plan changes, you can clear it and import again without touching your other events.')}</p>
+ ${L.length?`<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">${tx('من الموبايل: أضف ميعاد ميعاد','On a phone: add events one by one')}</summary><div style="max-height:260px;overflow:auto;margin-top:6px">${L.map(e=>`<div class="row"><div><div class="t">${esc(e.t)}</div><div class="k mut">${dnm(e.day)} · ${fmt(e.s)} – ${fmt(e.e)}</div></div><a class="mini" style="display:inline-flex;align-items:center;text-decoration:none;flex:none" href="${esc(calLink(e))}" target="_blank" rel="noopener">${tx('أضف','Add')}</a></div>`).join('')}</div></details>`:''}
+ <div class="nav"><span></span><button class="btn" type="button" data-act="rtx">${tx('إغلاق','Close')}</button></div>`}
+function calSave(){const L=calEvents(RT.cal.off,RT.cal.sel);if(!L.length)return;const data=calFile(L),name=`week-${wkKey(RT.cal.off)}.ics`;
+ if(DL){DL.save({filename:name,data}).then(()=>toast(tx('تم الحفظ','Saved'))).catch(()=>toast(tx('لم يتم الحفظ','Not saved')));return}
+ const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(tx('الملف نزل. افتح صفحة الاستيراد دلوقتي.','File downloaded. Now open the import page.'))}
 const toastA=(m,acts)=>{const t=$('toast');t.innerHTML=`<span>${esc(m)}</span>`+acts.map(([a,l])=>`<button type="button" data-act="${a}">${esc(l)}</button>`).join('');t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,7000)};
 document.addEventListener('mousedown',e=>{if(e.button!==0)return;const el=e.target.closest('.tc[data-drag]');if(!el)return;DG={el,mode:e.target.closest('.rz')?'rz':'mv',x0:e.clientX,y0:e.clientY,active:false}});
 document.addEventListener('mousemove',e=>{if(!DG||DG.touch)return;if(!DG.active){if(Math.hypot(e.clientX-DG.x0,e.clientY-DG.y0)>5)dgBegin(e.clientX,e.clientY);return}e.preventDefault();dgMove(e.clientX,e.clientY)});
@@ -1434,6 +1508,7 @@ function drawRT(){
   <div class="nav" style="flex-wrap:wrap"><button class="btn" type="button" data-act="rtx">إلغاء</button><div class="tg">${E&&E.pin&&!E.own?'<button class="btn" type="button" data-act="edreset">ارجع للتلقائي</button>':''}${E?`<button class="btn" type="button" data-act="edskip">${E.emg?'احذف الطارئ':E.own&&tgtDays().length<2?'احذف':tgtDays().length>1?tx('احذف من الأيام دي','Remove from these days'):'احذف من هذا اليوم'}</button>`:''}<button class="btn pri" type="button" data-act="${A?'adsave':'edsave'}">احفظ</button></div></div>`;
   $('ovb').innerHTML=h;return;
  }
+ if(RT.cal){drawCal();return}
  if(RT.fill){drawFill();return}
  if(RT.wk){drawWK();return}
  if(RT.nx){
@@ -1651,7 +1726,7 @@ function drawB(){
  const lead=a._shift?`وردية ${SHL[a._shift]} هذا الأسبوع · ${a.empLen} ساعات`:a.role=='emp'?`دوام ${a.empLen} ساعات`:a.role=='student'?`محاضرات ${a.lectDays} أيام`:a.role=='home'?`${a.homeHrs} ساعات منزل يوميًّا`:`${a.workHrs} ساعة عمل`;
  const sec=[].concat(a.second||[]).filter(k=>SECL[k]).map(k=>SECL[k]).join(' + ');
  $('bs').textContent=`${ROLEL[a._shift?'shift':a.role]} · ${lead}${sec?' + '+sec:''} · ${p.goals.length} ${p.goals.length==1?'هدف':'أهداف'} · تركيزك في ${PEAKL[a.peak]}`;
- $('bp').innerHTML=`<div class="tg" style="align-items:center"><button type="button" class="btn pri big" data-act="wkm">عدّل أسبوعك</button><button type="button" class="btn" data-act="dl">تحميل الخطة</button><button type="button" class="pill lv${b.lvl}" data-tab="week">مؤشر الضغط: ${b.label} · ${b.sc}/100</button></div>`;
+ $('bp').innerHTML=`<div class="tg" style="align-items:center"><button type="button" class="btn pri big" data-act="wkm">عدّل أسبوعك</button><button type="button" class="btn" data-act="dl">تحميل الخطة</button><button type="button" class="btn" data-act="cal">${tx('جوجل كالندر','Google Calendar')}</button><button type="button" class="pill lv${b.lvl}" data-tab="week">مؤشر الضغط: ${b.label} · ${b.sc}/100</button></div>`;
  const hasM=S.anchors.includes('money');$('tab-money').hidden=!hasM;if(S.tab=='money'&&!hasM)S.tab='today';
  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab==S.tab));
  const pv=S.tab=='week'?planW(wv):p;
@@ -1716,6 +1791,7 @@ function vToday(p){
  const anc=S.anchors,a=p.a;
  let side='';
  const pr=S.pri.filter(x=>x.t.trim());
+ side+=vRemMini(p,i);
  side+=`<div class="card"><h3>أولويات الأسبوع</h3>${pr.length?S.pri.map((x,j)=>x.t.trim()?`<div class="row"><span>${esc(x.t)}</span><button class="ck" type="button" data-act="pri" data-i="${j}" aria-pressed="${x.d}" aria-label="أُنجزت: ${esc(x.t)}"></button></div>`:'').join(''):'<p class="mut" style="margin:0">اكتب من 1 إلى 3 نتائج تحدد نجاح أسبوعك من تبويب «الأسبوع».</p>'}</div>`;
  if(anc.some(x=>['water','meals','caffeine','screens'].includes(x))){
   side+=`<div class="card"><h3>ركائز اليوم</h3>`;
@@ -1776,7 +1852,7 @@ function vWeek(p,b){
  ${vBurn(b)}
  </div>
  <div class="card stats" style="margin-top:14px">${CATS.filter(([c])=>p.tot[c]>0).map(([c,n,col])=>`<div class="st"><span>${n}</span><div class="tr"><i style="width:${Math.max(2,p.tot[c]/mx*100)}%;background:${col}"></i></div><b>${hr(p.tot[c])} س</b></div>`).join('')}</div>
- <div class="tg onb" style="margin-top:14px;align-items:center"><button class="btn" type="button" data-act="add">+ أضف بلوك</button><button class="btn" type="button" data-act="dl">تحميل الخطة</button>${sc==='tpl'?((S.pins||[]).length?`<button class="btn" type="button" data-act="pinclr">${CONF2?'اضغط مرة ثانية للتأكيد':'امسح تعديلات القالب ('+S.pins.length+')'}</button>`:''):(nW?`<button class="btn" type="button" data-act="wclr" data-off="${sc}">${CONF2?'اضغط مرة ثانية للتأكيد':'امسح تعديلات هذا الأسبوع ('+nW+')'}</button>`:'')}</div>
+ <div class="tg onb" style="margin-top:14px;align-items:center"><button class="btn" type="button" data-act="add">+ أضف بلوك</button><button class="btn" type="button" data-act="dl">تحميل الخطة</button><button type="button" class="btn" data-act="cal">${tx('جوجل كالندر','Google Calendar')}</button>${sc==='tpl'?((S.pins||[]).length?`<button class="btn" type="button" data-act="pinclr">${CONF2?'اضغط مرة ثانية للتأكيد':'امسح تعديلات القالب ('+S.pins.length+')'}</button>`:''):(nW?`<button class="btn" type="button" data-act="wclr" data-off="${sc}">${CONF2?'اضغط مرة ثانية للتأكيد':'امسح تعديلات هذا الأسبوع ('+nW+')'}</button>`:'')}</div>
  
 
  ${(()=>{const sm={};(p.supp||[]).forEach((l,di)=>l.forEach(x=>{(sm[x.id]=sm[x.id]||{name:x.name,when:x.when,t:{}}).t[di]=x.t}));const L=Object.values(sm);if(!L.length)return '';return `<div class="card" style="margin-top:20px"><h3>مواعيد المكملات</h3>${L.map(v=>{const ts=Object.entries(v.t),u=[...new Set(ts.map(([,t])=>t))];const w=u.length==1?(ts.length==7?'كل يوم':ts.map(([di])=>DAYS[di][1]).join('، '))+' · '+fmt(u[0]):ts.map(([di,t])=>DAYS[di][1]+' '+fmt(t)).join('، ');return `<div class="row" style="align-items:flex-start"><div><div class="t">${esc(v.name)}</div><div class="k mut">${(SUPW.find(q=>q[0]==v.when)||['',''])[1]}</div></div><div class="k" style="text-align:left;max-width:60%">${w}</div></div>`}).join('')}</div>`})()}
@@ -1823,7 +1899,7 @@ function vSettings(p){
  const AN=[['water','شرب الماء'],['meals','الوجبات'],['caffeine','آخر كافيين'],['screens','إغلاق الشاشات'],['care','العناية بالبشرة'],['supps','المكملات والأدوية'],['money','الدخل والمصروف']];
  const a=p.a;
  return `<div class="card" style="margin-top:24px"><h3>شكل الواجهة</h3><div class="tg"><button class="chip" type="button" data-act="theme" data-v="dark" aria-pressed="${applyTheme()=='dark'}">غامقة</button><button class="chip" type="button" data-act="theme" data-v="light" aria-pressed="${applyTheme()=='light'}">فاتحة</button></div></div>
- ${vNames(p)}${vSportMix(a)}
+ ${vRem(planW(0))}${vNames(p)}${vSportMix(a)}
  <div class="card" id="set-goals" style="margin-top:16px"><h3>أهدافك</h3><p class="mut" style="margin:0 0 6px;font-size:14px">الترتيب هو الأولوية: الأول يأخذ أفضل وقت تركيزك.</p>
  ${S.goals.map((g,j)=>{const md=(g.days&&g.days.length)?'days':'hrs';return `<div class="fl" style="align-items:end;border-top:1px solid var(--ln);padding-top:10px"><label>الهدف ${j+1}<input class="f" id="g-name-${g.id}" data-g="${g.id}" data-f="name" value="${esc(g.name)}" maxlength="40"></label><label>الطريقة<select class="f" id="g-mode-${g.id}" data-g="${g.id}" data-f="mode">${opt([['hrs','ساعات في الأسبوع'],['days','مدة ثابتة في أيام محددة']],md)}</select></label>${md=='hrs'?`<label>ساعات في الأسبوع<select class="f" id="g-hrs-${g.id}" data-g="${g.id}" data-f="hrs">${opt(Array.from({length:40},(_,k)=>[k+1,dur((k+1)*60)]),g.hrs)}</select></label>`:`<label>مدة المرة<select class="f" id="g-per-${g.id}" data-g="${g.id}" data-f="per">${opt([[30,'نصف ساعة'],[45,'45 دقيقة'],[60,'ساعة'],[90,'ساعة ونصف'],[120,'ساعتان'],[150,'ساعتان ونصف'],[180,'3 ساعات']],g.per||60)}</select></label><div class="tg" style="grid-column:1/-1">${DAYS.map(([k,n],di)=>`<button class="chip" type="button" data-act="gday" data-id="${g.id}" data-i="${di}" aria-pressed="${g.days.includes(di)}">${n}</button>`).join('')}</div>`}<label style="grid-column:1/-1">الخطوة الجاية<input class="f" id="g-next-${g.id}" data-g="${g.id}" data-f="next" value="${esc(g.next||'')}" maxlength="120" placeholder="أصغر خطوة واضحة للجلسة الجاية"></label><div class="tg" style="grid-column:1/-1">${j?`<button class="btn" type="button" data-act="gup" data-id="${g.id}">أعلى</button>`:''}<button class="btn" type="button" data-act="gdel" data-id="${g.id}">حذف</button></div></div>`}).join('')||'<p class="mut">لا أهداف بعد.</p>'}
  ${S.goals.length<5?'<button class="btn" type="button" data-act="gadd" style="margin-top:12px">+ هدف</button>':''}
@@ -1912,6 +1988,15 @@ document.addEventListener('click',e=>{
  if(act=='ed'){const scope=S.tab=='week'?(S.wv??0):0,p=planW(scope),d=p.days[+t.dataset.day],x=d&&d.b.find(b=>b.k==t.dataset.k&&b.s==+t.dataset.s);if(!x)return;const own=/^(own|emg)\|/.test(String(x.k));RT={ed:{day:d.i,k:x.k,c:x.c,t:x.t,u:x.u,gid:x.gid,s:x.s,e:x.e,pin:x.pin||null,pw:!!x.pw,own,emg:x.c=='emg',x:x.x,sf:x.sf,ct:x.ct,rs:x.rs},v:{},off:scope===1?1:0,sc:(x.c=='emg'||x.pw)?'w':(scope==='tpl'?'tpl':'w'),dm:'one',pick:[d.i]};drawRT();return}
  if(act=='add'){const scope=S.tab=='week'?(S.wv??0):0;RT={add:{days:[S.tab=='week'?S.wday:TI()]},v:{},off:scope===1?1:0,sc:scope==='tpl'?'tpl':'w',dm:'pick',pick:[S.tab=='week'?S.wday:TI()]};drawRT();return}
  if(act=='fill'){const r=t.getBoundingClientRect(),y=e.clientY,big=t.classList.contains('fx')&&y>=r.top&&y<=r.bottom&&e.detail>0;openFill(+t.dataset.day,+t.dataset.s,+t.dataset.e,big?+t.dataset.s+(y-r.top)/K:null);return}
+ if(act=='remon'){remOn();return}
+ if(act=='remoff'){S.rem={...REM(),on:0};save();render();return}
+ if(act=='remtest'){remShow({id:'test',k:'test',title:tx('التنبيهات شغالة','Reminders are working'),body:tx('كده هيوصلك التنبيه في ميعاده','This is how your reminders will look')},1);return}
+ if(act=='remdo'){$('toast').hidden=true;remDone(REMLAST);return}
+ if(act=='remtg'){const k=t.dataset.k,A={supp:'supps',water:'water'}[k],on=REM()[k]&&(!A||S.anchors.includes(A));S.rem={...REM(),[k]:on?0:1};if(!on&&A&&!S.anchors.includes(A))S.anchors.push(A);save();render();return}
+ if(act=='cal'){RT={cal:{off:1,sel:['work','goal','sport','own','supp']}};drawRT();return}
+ if(act=='calw'){RT.cal.off=+t.dataset.v;drawRT();return}
+ if(act=='calg'){const v=t.dataset.v,q=RT.cal.sel;RT.cal.sel=q.includes(v)?q.filter(x=>x!=v):q.concat(v);drawRT();return}
+ if(act=='caldl'){calSave();return}
  if(act=='flput'){fillPut(t.dataset.l,+t.dataset.i);return}
  if(act=='flnew'){const F=RT.fill;RT={add:{days:[F.day]},v:{'ad-s':RT.v['fl-s'],'ad-e':RT.v['fl-e']},off:RT.off,sc:RT.sc,dm:'pick',pick:[F.day]};drawRT();return}
  if(act=='pstop'){stopPaste();return}
@@ -2043,6 +2128,7 @@ document.addEventListener('input',e=>{
  const el=e.target;
  if(el.id=='q-name'){S.ans.name=el.value;return}
  if(RT&&el.id&&/^(ed|ad|em|nx)-t$/.test(el.id)){RT.v=RT.v||{};RT.v[el.id]=el.value;const rn=$('ed-ren');if(rn&&el.id=='ed-t')rn.hidden=!el.value.trim()||el.value.trim()==RT.ed.t;return}
+ if(el.dataset.rem){S.rem={...REM(),[el.dataset.rem]:+el.value};save();render();return}
  if(el.dataset.gn){S.ans.gnames=S.ans.gnames||{};S.ans.gnames[el.dataset.gn]=el.value;save();return}
  if(el.dataset.nm){S.names=S.names||{};const v=el.value.trim();if(v)S.names[el.dataset.nm]=v;else delete S.names[el.dataset.nm];save();return}
  if(el.dataset.lang){L().lang[el.dataset.lang]=el.value;save();return}
@@ -2093,7 +2179,7 @@ const migrate=()=>{
  const g0=(S.goals[0]||{}).id,ov=S.over||(S.over={win:{},ex:{}});ov.win=ov.win||{};ov.ex=ov.ex||{};
  if(g0){if(ov.win.goal){ov.win['g:'+g0]=ov.win.goal;delete ov.win.goal}if(ov.ex.goal){ov.ex['g:'+g0]=ov.ex.goal;delete ov.ex.goal}}
 };
-const start=d=>{if(!$('cldefs')){document.body.insertAdjacentHTML('afterbegin',CL.defs.replace('<svg ','<svg id="cldefs" '))}const src=(d&&d.v==2)?d:load();if(src&&src.v==2)Object.assign(S,blank(),src);migrate();{const q=new URLSearchParams(location.search).get('lang');if(q=='en'||q=='ar')S.lang=q}setLang(S.lang||'ar',false);MO.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:TRA});if(LANG=='en')trNode(document.body);if(S.view=='quiz'&&!Object.keys(S.ans).length)S.view='intro';render();if(gcOn()&&!start.done){start.done=1;gcHit(location.pathname||'/',false);loadStats()}};
+const start=d=>{if(!$('cldefs')){document.body.insertAdjacentHTML('afterbegin',CL.defs.replace('<svg ','<svg id="cldefs" '))}const src=(d&&d.v==2)?d:load();if(src&&src.v==2)Object.assign(S,blank(),src);migrate();{const q=new URLSearchParams(location.search).get('lang');if(q=='en'||q=='ar')S.lang=q}setLang(S.lang||'ar',false);MO.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:TRA});if(LANG=='en')trNode(document.body);if(S.view=='quiz'&&!Object.keys(S.ans).length)S.view='intro';render();if(REM().on){remReg();setTimeout(remTick,1500)}if(gcOn()&&!start.done){start.done=1;gcHit(location.pathname||'/',false);loadStats()}};
 {const du=document.getElementById('dua');if(du)du.textContent=DUA}
 window.claude?.hot?.snapshot?.(()=>S);
 (async()=>{try{DL=await window.claude?.use?.('downloads')||null}catch(e){DL=null}if(RT&&RT.img)drawRT()})();

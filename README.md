@@ -21,6 +21,8 @@ A short quiz that ends with a personal weekly plan and a daily board, in Arabic 
 - «ميزان الأسبوع»: لو حاجة مش هتتسع، بيقولك بالأرقام ناقص كام ساعة وإيه اللي تقلله عشان تتسع.
 - مؤشر ضغط واحتراق من 100، مبني على عدد ساعات الالتزام والنوم والراحة.
 - تحميل الخطة ورقة طباعة A4 بالعرض بخط كبير وواضح (PDF أو صورة)، مع خانة «جملة اليوم» تكتبها بخط إيدك، أو صورة طويلة للموبايل.
+- تنبيهات للضروريات بس: المكملات والأدوية، وشرب المية، وأهم هدف في يومك. بتشتغل طول ما الموقع مفتوح، حتى لو في تبويب ورا.
+- نقل أسبوعك لجوجل كالندر بملف تقويم (ics)، أو ميعاد ميعاد من الموبايل.
 
 ## What it does
 - Builds your week around fixed or rotating shifts, freelance work or study, commute, sleep and focus time.
@@ -36,6 +38,8 @@ A short quiz that ends with a personal weekly plan and a daily board, in Arabic 
 - Week balance: when something won't fit, it tells you how many hours are missing and what to cut.
 - A 0–100 stress and burnout index based on committed hours, sleep and recovery.
 - Download the plan as a clear, large-type A4 landscape sheet (PDF or image), or as a tall image for your phone.
+- Essential reminders only: supplements and medicine, water, and your top goal of the day. They work while the site is open, even in a background tab.
+- Send your week to Google Calendar with a calendar file (.ics), or add events one by one from your phone.
 
 ## الخصوصية / Privacy
 كل البيانات بتتحفظ على جهازك داخل المتصفح. مفيش سيرفر ولا تسجيل دخول.
